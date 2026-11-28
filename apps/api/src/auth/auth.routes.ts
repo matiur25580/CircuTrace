@@ -42,6 +42,12 @@ const loginSchema = z.object({
 }).strict();
 
 function requireTrustedOrigin(request: Request, _response: Response, next: (error?: unknown) => void) {
+  // No cookie means the handler will return its normal missing-credential response.
+  // When a refresh cookie is present, require a same-origin browser request.
+  if (!request.cookies?.[REFRESH_COOKIE]) {
+    next();
+    return;
+  }
   const origin = request.get('origin');
   if (!origin || origin !== env.CORS_ORIGIN) {
     next(new AuthError('CSRF_VALIDATION_FAILED', 'A trusted Origin header is required for cookie-authenticated requests.', 403));
