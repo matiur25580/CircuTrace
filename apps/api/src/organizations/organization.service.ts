@@ -60,9 +60,15 @@ export async function getMembership(userId: string, organizationId: string) {
 
 export async function updateOrganization(userId: string, organizationId: string, input: { name?: string; legalName?: string | null; registrationNumber?: string | null }) {
   await requirePermission(userId, organizationId, 'organization:update');
+  // Keep the MongoDB update document server-authored; never pass a caller-owned
+  // object directly into $set, even when the route currently validates it.
+  const set: { name?: string; legalName?: string | null; registrationNumber?: string | null } = {};
+  if (input.name !== undefined) set.name = input.name;
+  if (input.legalName !== undefined) set.legalName = input.legalName;
+  if (input.registrationNumber !== undefined) set.registrationNumber = input.registrationNumber;
   const updated = await OrganizationModel.findOneAndUpdate(
     { _id: organizationId, status: 'active' },
-    { $set: input }, { new: true, runValidators: true },
+    { $set: set }, { new: true, runValidators: true },
   ).lean().exec();
   if (!updated) throw new AuthError('ORGANIZATION_NOT_FOUND', 'The organization was not found.', 404);
   return updated;
