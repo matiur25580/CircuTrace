@@ -75,7 +75,7 @@ router.post('/evidence', async (request, response, next) => {
     if (!parsed.success) throw new AuthError('VALIDATION_ERROR', parsed.error.issues.map((issue) => issue.message).join('; '), 400);
     if (parsed.data.lifecycleEventId) {
       const eventExists = await LifecycleEventModel.exists({
-        _id: parsed.data.lifecycleEventId, organizationId, productId
+        _id: new mongoose.Types.ObjectId(parsed.data.lifecycleEventId), organizationId, productId
       });
       if (!eventExists) throw new AuthError('LIFECYCLE_EVENT_NOT_FOUND', 'The lifecycle event was not found.', 404);
     }
