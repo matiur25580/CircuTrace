@@ -41,6 +41,15 @@ const loginSchema = z.object({
   password: z.string().min(1).max(72),
 }).strict();
 
+function requireTrustedOrigin(request: Request, _response: Response, next: (error?: unknown) => void) {
+  const origin = request.get('origin');
+  if (!origin || origin !== env.CORS_ORIGIN) {
+    next(new AuthError('CSRF_VALIDATION_FAILED', 'A trusted Origin header is required for cookie-authenticated requests.', 403));
+    return;
+  }
+  next();
+}
+
 function sessionMetadata(request: Request) {
   return {
     userAgent: request.get('user-agent'),
@@ -99,14 +108,14 @@ router.post('/login', async (request, response) => {
   sendAuthResponse(response, result);
 });
 
-router.post('/refresh', async (request, response) => {
+router.post('/refresh', requireTrustedOrigin, async (request, response) => {
   const token = request.cookies?.[REFRESH_COOKIE] as string | undefined;
   if (!token) throw new AuthError('REFRESH_TOKEN_REQUIRED', 'A refresh session is required.');
   const result = await rotateRefreshToken(token, sessionMetadata(request));
   sendAuthResponse(response, result);
 });
 
-router.post('/logout', async (request, response) => {
+router.post('/logout', requireTrustedOrigin, async (request, response) => {
   const token = request.cookies?.[REFRESH_COOKIE] as string | undefined;
   if (token) await revokeRefreshToken(token);
   response.clearCookie(REFRESH_COOKIE, cookieOptions);
