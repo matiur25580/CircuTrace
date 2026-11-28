@@ -55,7 +55,8 @@ describe('authentication session lifecycle (MongoDB integration)', () => {
 
     const refresh = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', firstRefreshCookie);
+      .set('Cookie', firstRefreshCookie)
+      .set('Origin', 'http://localhost:5173');
     expect(refresh.status).toBe(200);
     const secondAccessToken = refresh.body.data.accessToken as string;
     const secondRefreshCookie = readRefreshCookie(refresh);
@@ -73,7 +74,8 @@ describe('authentication session lifecycle (MongoDB integration)', () => {
 
     const logout = await request(app)
       .post('/api/v1/auth/logout')
-      .set('Cookie', secondRefreshCookie);
+      .set('Cookie', secondRefreshCookie)
+      .set('Origin', 'http://localhost:5173');
     expect(logout.status).toBe(204);
 
     const revokedAccess = await request(app)
@@ -93,12 +95,14 @@ describe('authentication session lifecycle (MongoDB integration)', () => {
 
     const rotation = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', originalCookie);
+      .set('Cookie', originalCookie)
+      .set('Origin', 'http://localhost:5173');
     expect(rotation.status).toBe(200);
 
     const reuse = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', originalCookie);
+      .set('Cookie', originalCookie)
+      .set('Origin', 'http://localhost:5173');
     expect(reuse.status).toBe(401);
     expect(reuse.body.error.code).toBe('REFRESH_TOKEN_REUSE');
 
