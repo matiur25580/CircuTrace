@@ -63,7 +63,8 @@ app.use((_request, response) => {
 });
 
 // Normalize parser and unexpected failures into a stable, non-sensitive API shape.
-const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, _next) => {
+const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+  void next;
   const candidate = error as { status?: number; type?: string };
   const status = candidate.status === 413 ? 413 : candidate.status === 400 ? 400 : 500;
   const code =
