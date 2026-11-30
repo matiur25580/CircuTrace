@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type ErrorRequestHandler, type Express } from 'express';
 import mongoose from 'mongoose';
 import type { HealthResponse } from '@circutrace/shared-types';
 import { rateLimit } from 'express-rate-limit';
@@ -61,3 +61,30 @@ app.use((_request, response) => {
     },
   });
 });
+
+// Normalize parser and unexpected failures into a stable, non-sensitive API shape.
+const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+  void next;
+  const candidate = error as { status?: number; type?: string };
+  const status = candidate.status === 413 ? 413 : candidate.status === 400 ? 400 : 500;
+  const code =
+    candidate.type === 'entity.too.large'
+      ? 'PAYLOAD_TOO_LARGE'
+      : candidate.type === 'entity.parse.failed'
+        ? 'INVALID_JSON'
+        : 'INTERNAL_ERROR';
+  const message =
+    status === 413
+      ? 'The request body exceeds the allowed size.'
+      : status === 400
+        ? 'The request body contains invalid JSON.'
+        : 'An unexpected server error occurred.';
+
+  if (status === 500) {
+    console.error('Unhandled API request error', error);
+  }
+
+  response.status(status).json({ error: { code, message } });
+};
+
+app.use(errorHandler);

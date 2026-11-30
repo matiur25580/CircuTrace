@@ -47,3 +47,30 @@ describe('API security middleware', () => {
     expect(denied.headers['access-control-allow-origin']).not.toBe('https://untrusted.example');
   });
 });
+
+describe('API request error handling', () => {
+  it('returns a stable JSON error for malformed request bodies', async () => {
+    const response = await request(app)
+      .post('/api/v1/health')
+      .set('Content-Type', 'application/json')
+      .send('{"incomplete":');
+
+    expect(response.status).toBe(400);
+    expect(response.headers['content-type']).toContain('application/json');
+    expect(response.body.error).toEqual({
+      code: 'INVALID_JSON',
+      message: 'The request body contains invalid JSON.',
+    });
+    expect(JSON.stringify(response.body)).not.toContain('SyntaxError');
+  });
+
+  it('rejects request bodies larger than the configured limit', async () => {
+    const response = await request(app)
+      .post('/api/v1/health')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ payload: 'x'.repeat(1024 * 1024 + 1) }));
+
+    expect(response.status).toBe(413);
+    expect(response.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+});
